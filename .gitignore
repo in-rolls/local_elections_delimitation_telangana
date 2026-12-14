@@ -1,0 +1,4 @@
+data/raw/gazette_2018/*.pdf
+.DS_Store
+__pycache__/
+*.pyc
