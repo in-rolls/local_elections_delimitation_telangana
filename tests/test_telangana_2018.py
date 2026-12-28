@@ -41,3 +41,25 @@ def test_telangana_2018_release_invariants() -> None:
     assert mbnr["mandal"] == "Addakal"
     assert mbnr["gram_panchayat"] == "Addakkal"
     assert int(mbnr["population_2011"]) == 4036
+
+
+def test_constituency_boundaries():
+    rows = pd.read_parquet(PARQUET_PATH).set_index(["district", "sl_no"])
+    for district, serial, expected in [
+        ("JANGAON", 99, "Jangaon"),
+        ("NALGONDA", 451, "Miryalaguda"),
+        ("MAHABUBNAGAR", 336, "Pargi"),
+    ]:
+        assert rows.at[(district, serial), "assembly_constituency"] == expected
+
+
+def test_release_twins():
+    csv = pd.read_csv(CSV_PATH, dtype=str, keep_default_na=False)
+    parquet = pd.read_parquet(PARQUET_PATH).astype("string").fillna("")
+    pd.testing.assert_frame_equal(csv, parquet, check_dtype=False)
+    assert not csv.duplicated(["district", "sl_no"]).any()
+
+
+def test_constituency_continues_on_next_page():
+    rows = pd.read_parquet(PARQUET_PATH).set_index(["district", "sl_no"])
+    assert rows.at[("RANGA REDDY", 152), "assembly_constituency"] == "Ibrahimpatanam"

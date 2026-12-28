@@ -5,7 +5,7 @@ Telangana Gazette Extraordinary (Part VII) notifications.
 Each PDF embeds Calibri/Arial subsets as Type 1C fonts with custom CID-to-GID
 encodings that share a deterministic glyph ID map (/g4-/g29 = A-Z,
 /g131-/g156 = a-z, /g882-/g891 = 0-9). Inverting each font's /Differences array
-yields exact digital extraction with zero OCR.
+allows digital extraction with zero OCR.
 """
 
 import csv
@@ -20,7 +20,7 @@ import pandas as pd
 import pdfplumber
 import pypdf
 
-REPO_ROOT = Path("/Users/soodoku/Documents/GitHub/in-rolls/local_elections_delimitation_telangana")
+REPO_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = REPO_ROOT / "data" / "raw" / "gazette_2018"
 OUT_DIR = REPO_ROOT / "data" / "release"
 OUT_CSV = OUT_DIR / "telangana_2018_gram_panchayats.csv"
@@ -128,7 +128,14 @@ def decode_cell(
 ) -> tuple[str, list[str]]:
     if bbox is None:
         return ("", [])
-    chars = page.crop(bbox).chars
+    # Cropping clips overlapping glyphs into both adjacent cells.
+    left, top, right, bottom = bbox
+    chars = (
+        c
+        for c in page.chars
+        if left <= (c["x0"] + c["x1"]) / 2 < right
+        and top <= (c["top"] + c["bottom"]) / 2 < bottom
+    )
     out: list[str] = []
     unmapped: list[str] = []
     for ch in chars:
@@ -189,6 +196,13 @@ def process_one_pdf(pdf_path_str: str) -> tuple[str, str, list[dict], int]:
                     sl_raw, ac, mandal, gp, pop_raw = vals
                     sl_digits = re.sub(r"[^0-9]", "", sl_raw)
                     pop_digits = re.sub(r"[^0-9]", "", pop_raw)
+                    # Ranga Reddy serial 152 ends on page 8, with its
+                    # final constituency letter alone at the top of page 9.
+                    if not sl_raw and ac and not (mandal or gp or pop_raw):
+                        if not rows_out or rows_out[-1]["page"] != p_idx:
+                            raise ValueError(f"Unexpected continuation in {pdf_path}")
+                        rows_out[-1]["assembly_constituency"] += ac
+                        continue
                     if not sl_digits and not ac and not mandal and gp and rows_out:
                         rows_out[-1][
                             "gram_panchayat"
@@ -216,6 +230,8 @@ def main() -> None:
     t0 = time.time()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     pdfs = sorted(SRC_DIR.glob("*2018-08-01*.pdf"))
+    if len(pdfs) != 30:
+        raise ValueError("Expected all 30 district rosters")
     print(f"Found {len(pdfs)} Telangana 2018-08-01 district Gazette PDFs", flush=True)
 
     results: dict[str, tuple[str, list[dict], int]] = {}
@@ -225,7 +241,10 @@ def main() -> None:
         for fut in as_completed(futs):
             name, dist, rows, unm = fut.result()
             results[name] = (dist, rows, unm)
-            print(f"  {name} | {dist:26s} | rows={len(rows):4d} | unmapped={unm}", flush=True)
+            print(
+                f"  {name} | {dist:26s} | rows={len(rows):4d} | unmapped={unm}",
+                flush=True,
+            )
 
     all_rows: list[dict] = []
     for p in pdfs:
