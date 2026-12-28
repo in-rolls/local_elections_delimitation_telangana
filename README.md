@@ -42,10 +42,11 @@ CID-to-GID `/Differences` arrays sharing a deterministic glyph-ID table
 [`scripts/extract_2018_gazette.py`](scripts/extract_2018_gazette.py) inverts
 each font's `/Differences` table directly, without OCR. Each character belongs to the
 cell containing its center. Cropping by any overlap previously joined text
-across row boundaries, changing names in 696 rows. For example, Jangaon
+across row boundaries in 696 rows. One further name continues across
+pages 8 and 9 in Ranga Reddy (serial 152). For example, Jangaon
 page 6 lists Jangaon at serial 99 and starts Ghanapur (Stn) at 100.
 
-The roster has 133 distinct Assembly constituency strings and 532 nonempty
+The roster has 132 distinct Assembly constituency strings and 532 nonempty
 mandal strings (537 district–mandal pairs). Spelling and case vary. Use dated
 geographic identifiers before counting jurisdictions. The Gazette leaves
 the mandal blank at Karimnagar 169 and the council blank at Mahabubnagar 383.

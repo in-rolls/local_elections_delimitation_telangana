@@ -58,3 +58,8 @@ def test_release_twins():
     parquet = pd.read_parquet(PARQUET_PATH).astype("string").fillna("")
     pd.testing.assert_frame_equal(csv, parquet, check_dtype=False)
     assert not csv.duplicated(["district", "sl_no"]).any()
+
+
+def test_constituency_continues_on_next_page():
+    rows = pd.read_parquet(PARQUET_PATH).set_index(["district", "sl_no"])
+    assert rows.at[("RANGA REDDY", 152), "assembly_constituency"] == "Ibrahimpatanam"

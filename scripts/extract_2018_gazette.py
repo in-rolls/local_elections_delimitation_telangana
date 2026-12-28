@@ -196,6 +196,13 @@ def process_one_pdf(pdf_path_str: str) -> tuple[str, str, list[dict], int]:
                     sl_raw, ac, mandal, gp, pop_raw = vals
                     sl_digits = re.sub(r"[^0-9]", "", sl_raw)
                     pop_digits = re.sub(r"[^0-9]", "", pop_raw)
+                    # Ranga Reddy serial 152 ends on page 8, with its
+                    # final constituency letter alone at the top of page 9.
+                    if not sl_raw and ac and not (mandal or gp or pop_raw):
+                        if not rows_out or rows_out[-1]["page"] != p_idx:
+                            raise ValueError(f"Unexpected continuation in {pdf_path}")
+                        rows_out[-1]["assembly_constituency"] += ac
+                        continue
                     if not sl_digits and not ac and not mandal and gp and rows_out:
                         rows_out[-1][
                             "gram_panchayat"
